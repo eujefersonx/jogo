@@ -1,0 +1,67 @@
+# Receita que o GitHub segue pra transformar o projeto num APK.
+# O projeto inteiro (jogo + código Android) vem num arquivo só: projeto.zip
+# Roda sozinha toda vez que algo muda no repositório.
+# O APK sai em: Releases > "ultima-versao" > tres-frentes.apk
+
+name: Gerar APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Se subir duas mudanças seguidas, só a última vira APK
+concurrency:
+  group: gerar-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Abrir o projeto.zip
+        run: |
+          set -e
+          rm -rf jogo android
+          unzip -q -o projeto.zip
+          echo "Arquivos do jogo:"; du -sh jogo jogo/assets/* || true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # Assinatura FIXA do app (pra atualizar sem desinstalar).
+      # A chave fica guardada em Settings > Secrets > Actions > ASSINATURA_APK (ninguém de fora vê).
+      - name: Colocar a assinatura fixa
+        env:
+          ASSINATURA: ${{ secrets.ASSINATURA_APK }}
+        run: |
+          if [ -n "$ASSINATURA" ]; then
+            echo "$ASSINATURA" | base64 -d > android/app/assinatura.p12
+            echo "assinatura fixa ok"
+          else
+            echo "::warning::Segredo ASSINATURA_APK não configurado: o APK sai com assinatura aleatória"
+          fi
+
+      - name: Compilar APK
+        run: gradle -p android assembleDebug --no-daemon --stacktrace
+
+      - name: Publicar APK pra baixar no celular
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk tres-frentes.apk
+          ls -la tres-frentes.apk
+          gh release delete ultima-versao --yes --cleanup-tag || true
+          gh release create ultima-versao tres-frentes.apk \
+            --title "Três Frentes alpha (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Baixa o tres-frentes.apk aqui embaixo e instala no celular."
