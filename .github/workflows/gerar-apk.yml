@@ -30,6 +30,14 @@ jobs:
           for z in projeto.zip camadas*.zip; do unzip -q -o "$z"; done
           echo "Arquivos do jogo:"; du -sh jogo jogo/assets/* || true
 
+      # Confere o mapa inteiro (peça fora do lugar, coisa em cima de coisa, lugar sem entrada, ordem de desenho).
+      # Se tiver erro, para aqui e o APK não sai; a lista com o lugar de cada erro aparece no resumo da execução.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Conferir o mapa
+        run: cd jogo && node teste/checar_mapa.cjs
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
