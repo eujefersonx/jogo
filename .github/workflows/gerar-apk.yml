@@ -27,7 +27,7 @@ jobs:
         run: |
           set -e
           rm -rf jogo android
-          unzip -q -o projeto.zip
+          for z in projeto.zip camadas*.zip; do unzip -q -o "$z"; done
           echo "Arquivos do jogo:"; du -sh jogo jogo/assets/* || true
 
       - uses: actions/setup-java@v4
