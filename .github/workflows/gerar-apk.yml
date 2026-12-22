@@ -1,7 +1,7 @@
 # Receita que o GitHub segue pra transformar o projeto num APK.
 # O projeto inteiro (jogo + código Android) vem num arquivo só: projeto.zip
 # Roda sozinha toda vez que algo muda no repositório.
-# O APK sai em: Releases > "ultima-versao" > tres-frentes.apk
+# O APK sai em: Releases > "ultima-versao" > jogo.apk
 
 name: Gerar APK
 
@@ -67,9 +67,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk tres-frentes.apk
-          ls -la tres-frentes.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk jogo.apk
+          ls -la jogo.apk
           gh release delete ultima-versao --yes --cleanup-tag || true
-          gh release create ultima-versao tres-frentes.apk \
-            --title "Três Frentes alpha (build ${GITHUB_RUN_NUMBER})" \
-            --notes "Baixa o tres-frentes.apk aqui embaixo e instala no celular."
+          gh release create ultima-versao jogo.apk \
+            --title "Jogo alpha (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Baixa o jogo.apk aqui embaixo e instala no celular."
